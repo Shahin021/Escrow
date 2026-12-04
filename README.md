@@ -171,6 +171,29 @@ RELEASED
 This prevents the contract from reporting a completed release before the
 external payment has actually left the escrow.
 
+## Use it in your own project
+
+`escrow_contract.py` is a reusable template: one deployment is one escrow between a client and a worker. To use it for your own freelance job, bounty or milestone:
+
+1. **Write the spec.** Describe what "done" means in plain language. Validators judge the delivered artifact against this text, so make it concrete (exact headings, required elements, file types).
+2. **Choose where evidence may come from.** `allowed_sources` is a comma-separated allowlist fixed at deployment, for example `raw.githubusercontent.com/your-org/your-repo`. Prefer immutable sources such as a pinned commit path so the evidence cannot change after review.
+3. **Pick a render mode.** `text` for content, `html` for structure (forms, headings), or `screenshot` for visual work.
+4. **Deploy as the client.** Constructor arguments:
+
+   | Argument | Example |
+   | --- | --- |
+   | `worker` | `0x…` worker address |
+   | `spec` | `"A landing page with an h1 'Welcome to Nova' and an email signup form"` |
+   | `agreed_amount` | `"1000000000000000000"` (base-10 string) |
+   | `allowed_sources` | `"raw.githubusercontent.com/your-org/your-repo"` |
+   | `render_mode` | `"html"` (default `"text"`) |
+   | `max_revisions` | `3` (default) |
+
+   The deploying account becomes the client.
+5. **Run the flow.** Client calls `fund()` with the agreed amount → worker calls `submit_deliverable(artifact_url, notes)` → anyone calls `resolve()` → on approval the worker calls `claim_payment()`, or after repeated rejections the client calls `claim_refund()`.
+
+Read `get_status()`, `get_verdict_reason()` and `get_evidence_excerpt()` to show both parties what the validators saw and decided. For multi-milestone projects, see `contracts/project_escrow.py` and `scripts/deploy_escrow.py`.
+
 ## Tests
 
 The local behavioral and safety suite passes:
@@ -443,3 +466,7 @@ The Bradbury verification above demonstrates that behavior directly:
   heading, product description, email input, and submit button;
 - payment was released only after the evidence-grounded approval;
 - the escrow completed in `RELEASED`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
